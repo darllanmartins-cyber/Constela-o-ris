@@ -86,6 +86,42 @@ def salvar_csv():
             })
 
 
+# ALTERAÇÃO: permite que a pessoa usuária personalize a importância dos critérios.
+def configurar_pesos():
+    """Lê pesos em porcentagem, valida a soma e atualiza os pesos globais."""
+    global PESO_TEMPO, PESO_ENERGIA, PESO_RISCO
+
+    print("\nCONFIGURAÇÃO DOS PESOS (a soma deve ser 100)")
+    while True:
+        try:
+            tempo = float(input("Peso do tempo (0 a 100): ").replace(",", "."))
+            energia = float(input("Peso da energia (0 a 100): ").replace(",", "."))
+            risco = float(input("Peso do risco (0 a 100): ").replace(",", "."))
+        except ValueError:
+            print("Digite apenas números. Tente novamente.")
+            continue
+
+        if any(peso < 0 or peso > 100 for peso in (tempo, energia, risco)):
+            print("Cada peso deve estar entre 0 e 100.")
+            continue
+        if round(tempo + energia + risco, 6) != 100:
+            print("A soma dos pesos precisa ser exatamente 100. Tente novamente.")
+            continue
+
+        PESO_TEMPO = tempo / 100
+        PESO_ENERGIA = energia / 100
+        PESO_RISCO = risco / 100
+        print("\nPesos atualizados com sucesso!")
+        exibir_pesos()
+        return
+
+
+def exibir_pesos():
+    print("Tempo:", round(PESO_TEMPO * 100, 2), "% |",
+          "Energia:", round(PESO_ENERGIA * 100, 2), "% |",
+          "Risco:", round(PESO_RISCO * 100, 2), "%")
+
+
 def calcular_peso_ponderado(lista_portais):
     """Normaliza tempo, energia e risco e calcula o peso combinado."""
     if not lista_portais:
@@ -639,6 +675,7 @@ def executar_navegador():
         print("2 - Consultar a queda de um portal")
         print("3 - Ver ranking das estações")
         print("4 - Atualizar o mapa")
+        print("5 - Alterar pesos dos critérios")
         print("0 - Sair")
 
         opcao = input("\\nDigite sua opção: ").strip()
@@ -650,6 +687,11 @@ def executar_navegador():
             mostrar_ranking_estacoes(mapa)
         elif opcao == "4":
             atualizar_mapa()
+        elif opcao == "5":
+            # ALTERAÇÃO: ao mudar os pesos, reconstrói o grafo com os novos custos.
+            configurar_pesos()
+            construir_grafo()
+            print("Custos ponderados recalculados com os novos pesos.")
         elif opcao == "0":
             print("\\nEncerrando o Sentinela Íris. Até mais!")
             break
@@ -720,6 +762,8 @@ def iniciar():
             print("Não foi possível carregar o CSV:", erro)
             print("Apague ou corrija o arquivo para voltar ao mapa original.")
 
+    # ALTERAÇÃO: solicita os pesos personalizados antes dos cálculos de rota.
+    configurar_pesos()
     construir_grafo()
     print("=" * 60)
     print("          NAVEGADOR DA CONSTELAÇÃO ÍRIS")
